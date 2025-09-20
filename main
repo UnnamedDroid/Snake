@@ -1,0 +1,194 @@
+from tkinter import *
+import random
+
+Game_Width = 1000
+Game_Height = 700
+Speed = 100
+SpaceSize = 50
+BodyParts = 3
+SnakeColor = "lime"
+FoodColor = "red"
+BGcolor = "black"
+
+class Snake:
+    
+    def __init__(self):
+        self.body_size = BodyParts
+        self.coordinates = []
+        self.squares = []
+    
+        for i in range(0, BodyParts):
+            self.coordinates.append([0,0])
+
+        for x,y in self.coordinates:
+            square = canvas.create_rectangle(x,y, (x + SpaceSize), (y + SpaceSize), fill=SnakeColor, tag="snake")
+            self.squares.append(square)
+        
+
+class Food:
+    
+    def __init__(self):
+        
+        x = random.randint(0, (Game_Width // SpaceSize)-1) * SpaceSize
+        y = random.randint(0, (Game_Height // SpaceSize)-1) * SpaceSize
+
+        self.coordinates = [x,y]
+
+        canvas.create_oval(x,y, (x + SpaceSize), (y + SpaceSize), fill=FoodColor, tag="food")
+
+
+
+def NextTurn(snake, food):
+    
+    x,y = snake.coordinates[0]
+
+    if dir == "Up":
+        y -= SpaceSize
+    elif dir == "Down":
+        y += SpaceSize
+    elif dir == "Left":
+        x -= SpaceSize
+    elif dir == "Right":
+        x += SpaceSize
+    
+    snake.coordinates.insert(0, (x, y))
+
+    square = canvas.create_rectangle(x, y, (x + SpaceSize), (y + SpaceSize), fill=SnakeColor)
+
+    snake.squares.insert(0, square)
+
+    if x == food.coordinates[0] and y == food.coordinates[1]:
+
+        global score
+
+        score += 1
+
+        lable.config(text="score:{}".format(score))
+
+        canvas.delete("food")
+
+        food = Food()
+    else:
+
+        del snake.coordinates[-1]
+
+        canvas.delete(snake.squares[-1])
+
+        del snake.squares[-1]
+
+    if CheckCollisions(snake):
+        GameOver()
+    else:
+        window.after(Speed, NextTurn, snake, food)
+
+
+
+def ChangeDir(ND):
+    
+    global dir
+    
+    if ND == "Left":
+        if dir != "right":
+            dir = ND
+    elif ND == "Right":
+        if dir != "Left":
+            dir = ND
+    elif ND == "Up":
+        if dir != "Down":
+            dir = ND
+    elif ND == "Down":
+        if dir != "Up":
+            dir = ND
+
+
+
+def CheckCollisions(snake):
+
+    x, y = snake.coordinates[0]
+
+    if x < 0 or x >= Game_Width:
+        print("died")
+        return True
+    elif y < 0 or y >= Game_Height:
+        print("died")
+        return True
+    
+    for body_part in snake.coordinates[1:]:
+        if x == body_part[0] and y == body_part[1]:
+            
+            print("embarasing")
+            return True
+        
+    return False
+
+
+
+def GameOver():
+    canvas.delete(ALL)  # clear the board
+    canvas.create_text(Game_Width//2, Game_Height//3 - 40,
+                       text="GAME OVER", fill="white", font=("consolas", 40))
+    restart_button.place(x=Game_Width//2 - 60, y=Game_Height//2 + 20)
+
+def restart_game():
+    global snake, food, score, dir
+
+    
+
+    # Reset game variables to initial values
+    canvas.delete(ALL)
+    snake = Snake()
+    food = Food()
+    score = 0
+    dir = 'Down'
+    lable.config(text="Score:{}".format(score))
+
+    restart_button.place_forget()  # hide button again
+    # lable = Label(window, text="score:{}".format(score), font=("consolas", 40))
+    NextTurn(snake, food)
+    
+    #and add a restart button to the window:
+
+    # restart_button = Button(window, text="Restart", command=restart_game, font=('consolas', 20))
+    # restart_button.place(x=0, y=0)
+
+
+
+window = Tk()
+window.title("Python Snake")
+window.resizable(False, False)
+
+score = 0
+dir = "Down"
+
+lable = Label(window, text="score:{}".format(score), font=("consolas", 40))
+lable.pack()
+
+canvas = Canvas(window, bg=BGcolor, height=Game_Height, width=Game_Width)
+canvas.pack()
+
+restart_button = Button(window, text="Restart", command=restart_game, font=('consolas', 20))
+restart_button.place_forget()  # keep it hidden until game over
+
+window.update()
+
+Win_Width = window.winfo_width()
+Win_Height = window.winfo_height()
+screen_Width = window.winfo_screenwidth()
+screen_Height = window.winfo_screenheight()
+
+x = int((screen_Width/2) - (Win_Width//2))
+y = int((screen_Height/2) - (Win_Height//2))
+
+window.geometry(f"{Win_Width}x{Win_Height}+{x}+{y}")
+
+window.bind("<Left>", lambda event: ChangeDir("Left"))
+window.bind("<Right>", lambda event: ChangeDir("Right"))
+window.bind("<Up>", lambda event: ChangeDir("Up"))
+window.bind("<Down>", lambda event: ChangeDir("Down"))
+
+snake = Snake()
+food = Food()
+
+NextTurn(snake, food)
+
+window.mainloop()
